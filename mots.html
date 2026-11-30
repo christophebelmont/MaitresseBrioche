@@ -485,6 +485,8 @@
   }
 
   function startSession(){
+    // suit la dictée choisie dans la liste en haut (y compris celle restaurée)
+    if (dictSelect) dictIndex = parseInt(dictSelect.value, 10) || 0;
     if (mixPrev && mixPrev.checked){
       // 10 mots pris dans toutes les dictées, de la 1re à la dictée en cours
       var limit = Math.min(words.length, (dictIndex + 1) * LESSON_SIZE);
@@ -677,6 +679,7 @@
   var day = 1;
   var stars = 1;
   var revealed = false;
+  var mode = "mots";
 
   var dictSelect = document.getElementById("dictSelect");
   var dayBtns = document.getElementById("dayBtns");
@@ -700,6 +703,7 @@
       if (typeof p.day === "number" && p.day >= 1 && p.day <= 4) day = p.day;
       if (typeof p.stars === "number" && p.stars >= 1 && p.stars <= 4) stars = p.stars;
       if (typeof p.revealed === "boolean") revealed = p.revealed;
+      if (p.mode === "mots" || p.mode === "dictee") mode = p.mode;
     } catch (e) {}
   }
 
@@ -709,7 +713,8 @@
         dictIndex: dictIndex,
         day: day,
         stars: stars,
-        revealed: revealed
+        revealed: revealed,
+        mode: mode
       }));
     } catch (e) {}
   }
@@ -929,7 +934,9 @@
   var btnMots = document.getElementById("btnMots");
   var btnDictee = document.getElementById("btnDictee");
 
-  function setMode(mode){
+  function setMode(m){
+    mode = m === "dictee" ? "dictee" : "mots";
+    savePrefs();
     var isMots = mode === "mots";
     modeMots.classList.toggle("hidden", !isMots);
     modeDictee.classList.toggle("hidden", isMots);
@@ -948,6 +955,7 @@
   if (dictSelect) dictSelect.value = String(dictIndex);
   syncButtons();
   render();
+  setMode(mode);
 
   /* ouverture directe du mode dictée via ?mode=dictee */
   try {
