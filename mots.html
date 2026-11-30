@@ -674,6 +674,7 @@
   var dictIndex = 0;
   var day = 1;
   var stars = 1;
+  var revealed = false;
 
   var dictSelect = document.getElementById("dictSelect");
   var dayBtns = document.getElementById("dayBtns");
@@ -684,6 +685,40 @@
   var corgiD = document.getElementById("corgiD");
   var corgiCtlD = Corgi.create(document.getElementById("corgiDImg"));
   var speechD = document.getElementById("speechD");
+
+  /* ---------- mémorisation locale de la sélection ---------- */
+  var STORAGE_KEY = "dicteeSelection";
+
+  function loadPrefs(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      if (typeof p.dictIndex === "number" && p.dictIndex >= 0 && p.dictIndex < DICTEES.length) dictIndex = p.dictIndex;
+      if (typeof p.day === "number" && p.day >= 1 && p.day <= 4) day = p.day;
+      if (typeof p.stars === "number" && p.stars >= 1 && p.stars <= 4) stars = p.stars;
+      if (typeof p.revealed === "boolean") revealed = p.revealed;
+    } catch (e) {}
+  }
+
+  function savePrefs(){
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        dictIndex: dictIndex,
+        day: day,
+        stars: stars,
+        revealed: revealed
+      }));
+    } catch (e) {}
+  }
+
+  function anyHidden(){
+    var texts = dictList.querySelectorAll(".dicard-text");
+    for (var i = 0; i < texts.length; i++){
+      if (texts[i].classList.contains("hidden-text")) return true;
+    }
+    return false;
+  }
 
   function currentDictee(){
     return DICTEES[dictIndex] || DICTEES[0];
@@ -703,6 +738,7 @@
   if (dictSelect){
     dictSelect.addEventListener("change", function(){
       dictIndex = parseInt(this.value, 10) || 0;
+      savePrefs();
       render();
     });
   }
@@ -723,7 +759,7 @@
         var b = document.createElement("button");
         b.type = "button";
         b.textContent = "Jour " + j;
-        b.addEventListener("click", function(){ day = j; syncButtons(); render(); });
+        b.addEventListener("click", function(){ day = j; savePrefs(); syncButtons(); render(); });
         dayBtns.appendChild(b);
       })(d);
     }
@@ -733,7 +769,7 @@
         b.type = "button";
         b.textContent = starStr(n);
         b.title = n + " étoile" + (n > 1 ? "s" : "");
-        b.addEventListener("click", function(){ stars = n; syncButtons(); render(); });
+        b.addEventListener("click", function(){ stars = n; savePrefs(); syncButtons(); render(); });
         starBtns.appendChild(b);
       })(s);
     }
@@ -752,6 +788,8 @@
       " : <b>" + list.length + "</b> phrase" + (list.length > 1 ? "s" : "") + " à écrire.";
 
     dictList.innerHTML = "";
+    var textClass = revealed ? "dicard-text revealed" : "dicard-text hidden-text";
+    var toggleLabel = revealed ? "Cacher" : "Voir";
     list.forEach(function(item, i){
       var card = document.createElement("div");
       card.className = "dicard";
@@ -761,10 +799,10 @@
           '<span class="dicard-stars">' + starStr(item.stars) + '</span>' +
           '<span class="dicard-actions">' +
             '<button type="button" class="mini" data-act="listen" data-i="' + i + '">▶ Écouter</button>' +
-            '<button type="button" class="mini" data-act="toggle" data-i="' + i + '">Voir</button>' +
+            '<button type="button" class="mini" data-act="toggle" data-i="' + i + '">' + toggleLabel + '</button>' +
           '</span>' +
         '</div>' +
-        '<div class="dicard-text hidden-text" data-text="' + i + '">' + escapeHtml(item.text) + '</div>';
+        '<div class="' + textClass + '" data-text="' + i + '">' + escapeHtml(item.text) + '</div>';
       dictList.appendChild(card);
     });
 
@@ -785,6 +823,8 @@
       var hidden = text.classList.toggle("hidden-text");
       text.classList.toggle("revealed", !hidden);
       btn.textContent = hidden ? "Voir" : "Cacher";
+      revealed = !anyHidden();
+      savePrefs();
     }
   });
 
@@ -796,6 +836,8 @@
     }
     var btns = dictList.querySelectorAll('button[data-act="toggle"]');
     for (var j = 0; j < btns.length; j++) btns[j].textContent = "Cacher";
+    revealed = true;
+    savePrefs();
     msgD.textContent = "Voici les corrections. Compare avec ton cahier !";
     msgD.className = "msg ok";
   });
@@ -808,6 +850,8 @@
     }
     var btns = dictList.querySelectorAll('button[data-act="toggle"]');
     for (var j = 0; j < btns.length; j++) btns[j].textContent = "Voir";
+    revealed = false;
+    savePrefs();
     msgD.textContent = "Essaie d'écrire la phrase de mémoire !";
     msgD.className = "msg";
   });
@@ -897,7 +941,9 @@
   btnDictee.addEventListener("click", function(){ setMode("dictee"); });
 
   /* ---------- init ---------- */
+  loadPrefs();
   buildControls();
+  if (dictSelect) dictSelect.value = String(dictIndex);
   syncButtons();
   render();
 
