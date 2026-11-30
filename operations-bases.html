@@ -418,42 +418,62 @@
       runCarries.push(cArr);
     }
 
-    function emitPartial(idx){
+    function partialCarryRow(idx){
       var arr = parts[idx], cj = partCarries[idx];
       var top = m;
       while (top > 0 && arr[idx + top] === 0) top--;
       var cr = blankRow(cols);
       for (i = 1; i <= top && i <= m - 1; i++)
         if (cj[i] !== 0) cr[pToD(idx + i)] = cCarry(cj[i]);
-      pushIfNotBlank(rows, cr);
+      return cr;
+    }
+
+    function partialRow(idx){
+      var arr = parts[idx];
+      var top = m;
+      while (top > 0 && arr[idx + top] === 0) top--;
       var pr = blankRow(cols);
       if (top === 0 && arr[idx] === 0){
         pr[pToD(idx)] = cInput(0);
       } else {
         for (i = 0; i <= top; i++) pr[pToD(idx + i)] = cInput(arr[idx + i]);
       }
-      rows.push(pr);
+      return pr;
     }
 
-    function emitRunning(idx){
+    function runningCarryRow(idx){
       var arr = runs[idx], cArr = runCarries[idx];
       var top = posCount - 1;
       while (top > 0 && arr[top] === 0) top--;
       var cr = blankRow(cols);
       for (p = 1; p <= top; p++)
         if (cArr[p] !== 0) cr[pToD(p)] = cCarry(cArr[p]);
-      pushIfNotBlank(rows, cr);
-      var rr = blankRow(cols);
-      for (p = 0; p <= top; p++) rr[pToD(p)] = cInput(arr[p]);
-      rows.push(rr);
+      return cr;
     }
 
-    emitPartial(0);
-    emitPartial(1);
+    function runningRow(idx){
+      var arr = runs[idx];
+      var top = posCount - 1;
+      while (top > 0 && arr[top] === 0) top--;
+      var rr = blankRow(cols);
+      for (p = 0; p <= top; p++) rr[pToD(p)] = cInput(arr[p]);
+      return rr;
+    }
+
+    /* la retenue de chaque somme est placée au-dessus des chiffres à ajouter */
+    pushIfNotBlank(rows, runningCarryRow(1));
+    pushIfNotBlank(rows, partialCarryRow(0));
+    rows.push(partialRow(0));
+    pushIfNotBlank(rows, partialCarryRow(1));
+    rows.push(partialRow(1));
     for (t = 1; t < k; t++){
       rows.push([cRule()]);
-      emitRunning(t);
-      if (t < k - 1) emitPartial(t + 1);
+      if (t + 1 < k) pushIfNotBlank(rows, runningCarryRow(t + 1));
+      rows.push(runningRow(t));
+      if (t + 1 < k){
+        pushIfNotBlank(rows, partialCarryRow(t + 1));
+        rows.push(partialRow(t + 1));
+      }
     }
 
     return { base:base, op:"mul", cols:cols, rows:rows, a:a, b:b };
